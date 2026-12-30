@@ -25,12 +25,21 @@ import androidx.core.view.WindowInsetsCompat;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public abstract class RustView extends SurfaceView
+/**
+ * A view implemented in Rust, through the {@code android-view} crate.
+ *
+ * <p>Use this class directly for the app's main view. The native library must implement {@link
+ * #newViewPeer}, and must be loaded (with {@code System.loadLibrary}) before the first instance is
+ * created. Views with a different implementation are subclasses that override {@link #newViewPeer}
+ * with a native method of their own.
+ */
+public class RustView extends SurfaceView
         implements SurfaceHolder.Callback, Choreographer.FrameCallback {
     final long mViewPeer;
     final InputMethodManager mInputMethodManager;
 
-    protected abstract long newViewPeer(Context context);
+    /** Creates the Rust {@code ViewPeer} that implements this view, and returns its ID. */
+    protected native long newViewPeer(Context context);
 
     public RustView(Context context) {
         super(context);

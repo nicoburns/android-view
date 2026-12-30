@@ -956,7 +956,7 @@ pub unsafe extern "system" fn JNI_OnLoad(vm: *mut RawJavaVM, _: *mut c_void) -> 
     vm.attach_current_thread(|env| -> jni::errors::Result<()> {
         register_view_class(
             env,
-            jni_str!(jni = jni, "org/linebender/android/viewdemo/DemoView"),
+            jni_str!(jni = jni, "org/linebender/android/rustview/RustView"),
             new_view_peer,
         );
         Ok(())
