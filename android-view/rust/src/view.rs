@@ -188,6 +188,10 @@ pub trait ViewPeer {
     ) {
     }
 
+    /// The window this view is attached to gained or lost focus (`View.onWindowFocusChanged`).
+    ///
+    /// This is not called for a window that already had focus when the view was attached to it.
+    /// Check [`View::has_window_focus`] in [`ViewPeer::on_attached_to_window`] for that.
     fn on_window_focus_changed(&mut self, ctx: &mut CallbackCtx, has_window_focus: bool) {}
 
     /// The window's insets changed (`View.onApplyWindowInsets`), for example because the soft

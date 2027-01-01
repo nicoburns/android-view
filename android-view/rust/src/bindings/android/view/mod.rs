@@ -218,6 +218,7 @@ bind_java_type! {
         fn get_root_view() -> crate::bindings::android::view::View,
         fn get_width() -> jint,
         fn get_window_token() -> crate::bindings::android::os::IBinder,
+        fn has_window_focus() -> jboolean,
         fn is_focused() -> jboolean,
     },
     is_instance_of = {
