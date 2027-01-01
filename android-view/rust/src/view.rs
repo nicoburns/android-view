@@ -22,11 +22,11 @@ use std::{
 
 pub use crate::bindings::android::view::View;
 /// Any view implemented in Rust: the Java `RustView`, or another subclass of `AbstractRustView`.
-pub use crate::bindings::org::linebender::android::rustview::AbstractRustView as RustView;
+pub use crate::bindings::rustview::AbstractRustView as RustView;
 use crate::{
     Rect, accessibility::*, bindings::android::view::SurfaceView,
-    bindings::org::linebender::android::rustview::AbstractRustViewAPI, callback_ctx::*, context::*,
-    events::*, handle::*, ime::*, insets::*, surface::*, view_configuration::*,
+    bindings::rustview::AbstractRustViewAPI, callback_ctx::*, context::*, events::*, handle::*,
+    ime::*, insets::*, surface::*, view_configuration::*,
 };
 
 impl<'local> RustView<'local> {
@@ -300,12 +300,12 @@ pub fn register_view_natives(env: &mut Env<'_>) {
 }
 
 /// Implements `newViewPeer` for `class`, which is the Java `RustView`
-/// (`org/linebender/android/rustview/RustView`) or another subclass of `AbstractRustView` that
+/// (`com/nicoburns/rustview/RustView`) or another subclass of `AbstractRustView` that
 /// declares `newViewPeer` as a native method.
 ///
 /// The Java `RustView` is the app's main view, and has one implementation per app. It can also be
 /// provided by a library, such as a windowing backend, as an exported
-/// `Java_org_linebender_android_rustview_RustView_newViewPeer` symbol. Registering one here
+/// `Java_com_nicoburns_rustview_RustView_newViewPeer` symbol. Registering one here
 /// replaces that. Other views need a subclass each.
 pub fn register_view_class<'local, 'other_local>(
     env: &mut Env<'local>,

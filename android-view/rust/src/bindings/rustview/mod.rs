@@ -7,7 +7,7 @@ bind_java_type! {
     ///
     /// Use {@link RustView} for the app's main view. Views with a different implementation extend this
     /// class, and implement {@link #newViewPeer} with a native method of their own.
-    pub AbstractRustView => "org.linebender.android.rustview.AbstractRustView",
+    pub AbstractRustView => "com.nicoburns.rustview.AbstractRustView",
     type_map = {
         crate::bindings::android::content::res::Configuration => "android.content.res.Configuration",
         crate::bindings::android::graphics::Rect => "android.graphics.Rect",

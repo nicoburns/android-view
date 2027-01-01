@@ -5,7 +5,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.FrameLayout;
 
-import org.linebender.android.rustview.RustView;
+import com.nicoburns.rustview.RustView;
 
 public final class DemoActivity extends Activity {
     static {

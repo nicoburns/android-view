@@ -4,7 +4,7 @@
 # Only the members listed in `bindings-members.txt` are bound. To call something new, add its DEX
 # signature there (and its class below, if it is a new class), then rerun this script.
 #
-# `AbstractRustView` is bound from its Java source to `src/bindings/org`. Everything in it is bound except
+# `AbstractRustView` is bound from its Java source to `src/bindings/rustview`. Everything in it is bound except
 # what `rust-view-skip.txt` lists: members that native code doesn't call.
 #
 # Requires `ANDROID_HOME` pointing at an SDK with API 35 installed, and `jbindgen` on the PATH. We use
@@ -63,14 +63,15 @@ done < <(sed 's/ => "\(.*\)"/=>\1/' "$type_map")
 jbindgen java \
     --root crate::bindings \
     --classpath "$ANDROID_HOME/platforms/android-35/android.jar" \
-    --pattern org.linebender.android.rustview.AbstractRustView \
-    --name 'Lorg/linebender/android/rustview/AbstractRustView;->mInputMethodManager:Landroid/view/inputmethod/InputMethodManager;=input_method_manager' \
+    --pattern com.nicoburns.rustview.AbstractRustView \
+    --name 'Lcom/nicoburns/rustview/AbstractRustView;->mInputMethodManager:Landroid/view/inputmethod/InputMethodManager;=input_method_manager' \
     "${args[@]}" \
     --output-dir "$rust_view" \
-    ../java/src/main/java/org/linebender/android/rustview
+    ../java/src/main/java/com/nicoburns/rustview
 
-# Both runs write a root `mod.rs`, so add the second one's only module to the first.
-mv "$rust_view/org" src/bindings/org
-echo "pub mod org;" >> src/bindings/mod.rs
+# Both runs write a root `mod.rs`, so add the second one's only package to the first. It goes at the
+# top level rather than under `com::nicoburns`.
+mv "$rust_view/com/nicoburns/rustview" src/bindings/rustview
+echo "pub mod rustview;" >> src/bindings/mod.rs
 
 cargo fmt

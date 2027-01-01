@@ -1,4 +1,4 @@
-package org.linebender.android.rustview;
+package com.nicoburns.rustview;
 
 import android.view.WindowInsets;
 import android.content.Context;
