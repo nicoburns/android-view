@@ -61,6 +61,7 @@ Landroid/view/View;->getResources()Landroid/content/res/Resources;
 Landroid/view/View;->getRootView()Landroid/view/View;
 Landroid/view/View;->getWidth()I
 Landroid/view/View;->getWindowToken()Landroid/os/IBinder;
+Landroid/view/View;->hasWindowFocus()Z
 Landroid/view/View;->isFocused()Z
 Landroid/view/ViewConfiguration;->get(Landroid/content/Context;)Landroid/view/ViewConfiguration;
 Landroid/view/ViewConfiguration;->getDoubleTapTimeout()I
