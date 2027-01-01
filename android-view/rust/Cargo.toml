@@ -2,7 +2,19 @@
 name = "android-view"
 version = "0.1.0"
 edition = "2024"
+description = "A library for implementing Android views in Rust"
 license = "Apache-2.0 OR MIT"
+repository = "https://github.com/nicoburns/android-view"
+readme = "../../README.md"
+keywords = ["android", "view", "jni", "gui", "ui"]
+categories = ["gui", "os::android-apis"]
+# Only used to regenerate `src/bindings`, which needs the Java source from the repository.
+exclude = ["bindings-members.txt", "gen-bindings.sh", "rust-view-skip.txt"]
+
+# The `ndk-sys` dependency only compiles for Android.
+[package.metadata.docs.rs]
+default-target = "aarch64-linux-android"
+targets = []
 
 [dependencies]
 dpi = { version = "0.1.2", default-features = false }
