@@ -12,13 +12,15 @@ import android.view.inputmethod.InputContentInfo;
 
 class RustInputConnection implements InputConnection {
     private final AbstractRustView mView;
+    private final long mViewPeer;
 
-    RustInputConnection(AbstractRustView view) {
+    RustInputConnection(AbstractRustView view, long viewPeer) {
         mView = view;
+        mViewPeer = viewPeer;
     }
 
     private long getViewPeer() {
-        return mView.mViewPeer;
+        return mViewPeer;
     }
 
     @Override

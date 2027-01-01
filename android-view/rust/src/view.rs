@@ -254,9 +254,14 @@ pub trait ViewPeer {
     }
 }
 
-static NEXT_PEER_ID: AtomicI64 = AtomicI64::new(0);
-pub(crate) static PEER_MAP: Mutex<BTreeMap<jlong, SendWrapper<Rc<RefCell<Box<dyn ViewPeer>>>>>> =
+// 0 is `AbstractRustView.NO_VIEW_PEER`.
+static NEXT_PEER_ID: AtomicI64 = AtomicI64::new(1);
+static PEER_MAP: Mutex<BTreeMap<jlong, SendWrapper<Rc<RefCell<Box<dyn ViewPeer>>>>>> =
     Mutex::new(BTreeMap::new());
+
+pub(crate) fn take_view_peer(id: jlong) -> Option<SendWrapper<Rc<RefCell<Box<dyn ViewPeer>>>>> {
+    PEER_MAP.lock().unwrap().remove(&id)
+}
 
 pub(crate) fn with_peer<'local, F, T: Default>(
     env: &mut Env<'local>,
@@ -325,4 +330,34 @@ pub fn register_view_class<'local, 'other_local>(
         )
     }
     .unwrap();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct TestPeer {
+        _alive: Rc<()>,
+    }
+
+    impl ViewPeer for TestPeer {}
+
+    #[test]
+    fn peers_are_dropped_once_and_replaced_with_new_ids() {
+        let alive = Rc::new(());
+        let mut previous_id = 0;
+        for _ in 0..3 {
+            let id = register_view_peer(TestPeer {
+                _alive: Rc::clone(&alive),
+            });
+            assert!(id > previous_id);
+            assert!(take_view_peer(previous_id).is_none());
+            assert_eq!(Rc::strong_count(&alive), 2);
+
+            drop(take_view_peer(id));
+            assert_eq!(Rc::strong_count(&alive), 1);
+            assert!(take_view_peer(id).is_none());
+            previous_id = id;
+        }
+    }
 }

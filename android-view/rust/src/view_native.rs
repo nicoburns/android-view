@@ -11,7 +11,7 @@ use crate::{
     AccessibilityNodeInfo, AccessibilityNodeProvider, Bundle, CallbackCtx, Configuration,
     EditorInfo, InputConnection, KeyEvent, MotionEvent, Rect, RustView, SurfaceHolder,
     bindings::rustview::{AbstractRustViewAPI, AbstractRustViewNativeInterface},
-    view::{PEER_MAP, with_peer},
+    view::{take_view_peer, with_peer},
 };
 
 fn with_accessibility_node_provider<'local, F, T: Default>(
@@ -183,9 +183,9 @@ impl AbstractRustViewNativeInterface for AbstractRustViewAPI {
         view: RustView<'local>,
         peer: jlong,
     ) -> Result<()> {
-        // The lock must be released before unwrapping, as a panic would poison it.
-        let peer = PEER_MAP.lock().unwrap().remove(&peer);
-        let peer = peer.unwrap();
+        let Some(peer) = take_view_peer(peer) else {
+            return Ok(());
+        };
         let mut peer = peer.borrow_mut();
         let mut ctx = CallbackCtx::new(env, view);
         peer.on_detached_from_window(&mut ctx);

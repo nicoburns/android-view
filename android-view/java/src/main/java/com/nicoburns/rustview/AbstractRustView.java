@@ -33,10 +33,18 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public abstract class AbstractRustView extends SurfaceView
         implements SurfaceHolder.Callback, Choreographer.FrameCallback {
-    final long mViewPeer;
+    private static final long NO_VIEW_PEER = 0L;
+
+    // Native methods called with `NO_VIEW_PEER` do nothing, and return 0, false or null.
+    long mViewPeer;
     final InputMethodManager mInputMethodManager;
 
-    /** Creates the Rust {@code ViewPeer} that implements this view, and returns its ID. */
+    /**
+     * Creates the Rust {@code ViewPeer} that implements this view, and returns its ID.
+     *
+     * <p>The peer is dropped when the view is detached from its window, so this is called again if
+     * the view is then reattached. The new peer does not inherit any state from the old one.
+     */
     protected abstract long newViewPeer(Context context);
 
     public AbstractRustView(Context context) {
@@ -188,6 +196,13 @@ public abstract class AbstractRustView extends SurfaceView
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        if (mViewPeer == NO_VIEW_PEER) {
+            // Drop anything scheduled since the previous peer was detached.
+            removeFrameCallback();
+            removeDelayedCallbacks();
+            removeWakeUpCallbacks();
+            mViewPeer = newViewPeer(getContext());
+        }
         onAttachedToWindowNative(mViewPeer);
     }
 
@@ -197,6 +212,7 @@ public abstract class AbstractRustView extends SurfaceView
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         onDetachedFromWindowNative(mViewPeer);
+        mViewPeer = NO_VIEW_PEER;
     }
 
     private native void onWindowVisibilityChangedNative(long peer, int visibility);
@@ -314,24 +330,26 @@ public abstract class AbstractRustView extends SurfaceView
 
     @Override
     public AccessibilityNodeProvider getAccessibilityNodeProvider() {
-        if (!hasAccessibilityNodeProviderNative(mViewPeer)) {
+        // The provider can outlive the peer, and must not act on the one that replaces it.
+        final long peer = mViewPeer;
+        if (!hasAccessibilityNodeProviderNative(peer)) {
             return super.getAccessibilityNodeProvider();
         }
         return new AccessibilityNodeProvider() {
             @Override
             public AccessibilityNodeInfo createAccessibilityNodeInfo(int virtualViewId) {
-                return createAccessibilityNodeInfoNative(mViewPeer, virtualViewId);
+                return createAccessibilityNodeInfoNative(peer, virtualViewId);
             }
 
             @Override
             public AccessibilityNodeInfo findFocus(int focusType) {
-                return accessibilityFindFocusNative(mViewPeer, focusType);
+                return accessibilityFindFocusNative(peer, focusType);
             }
 
             @Override
             public boolean performAction(int virtualViewId, int action, Bundle arguments) {
                 return performAccessibilityActionNative(
-                        mViewPeer, virtualViewId, action, arguments);
+                        peer, virtualViewId, action, arguments);
             }
         };
     }
@@ -343,7 +361,7 @@ public abstract class AbstractRustView extends SurfaceView
         if (!onCreateInputConnectionNative(mViewPeer, outAttrs)) {
             return null;
         }
-        return new RustInputConnection(this);
+        return new RustInputConnection(this, mViewPeer);
     }
 
     native String getTextBeforeCursorNative(long peer, int n);
