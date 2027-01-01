@@ -33,7 +33,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public abstract class AbstractRustView extends SurfaceView
         implements SurfaceHolder.Callback, Choreographer.FrameCallback {
-    final long mViewPeer;
+    private static final long NO_VIEW_PEER = 0L;
+
+    volatile long mViewPeer;
     final InputMethodManager mInputMethodManager;
 
     /** Creates the Rust {@code ViewPeer} that implements this view, and returns its ID. */
@@ -41,17 +43,18 @@ public abstract class AbstractRustView extends SurfaceView
 
     public AbstractRustView(Context context) {
         super(context);
-        mViewPeer = newViewPeer(context);
-        getHolder().addCallback(this);
         mInputMethodManager =
                 (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
+        mViewPeer = newViewPeer(context);
+        getHolder().addCallback(this);
     }
 
     private native int[] onMeasureNative(long peer, int widthSpec, int heightSpec);
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        int[] result = onMeasureNative(mViewPeer, widthSpec, heightSpec);
+        long peer = mViewPeer;
+        int[] result = peer != NO_VIEW_PEER ? onMeasureNative(peer, widthSpec, heightSpec) : null;
         if (result != null) {
             setMeasuredDimension(result[0], result[1]);
         } else {
@@ -64,7 +67,10 @@ public abstract class AbstractRustView extends SurfaceView
 
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-        onLayoutNative(mViewPeer, changed, left, top, right, bottom);
+        long peer = mViewPeer;
+        if (peer != NO_VIEW_PEER) {
+            onLayoutNative(peer, changed, left, top, right, bottom);
+        }
         super.onLayout(changed, left, top, right, bottom);
     }
 
@@ -72,7 +78,10 @@ public abstract class AbstractRustView extends SurfaceView
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        onSizeChangedNative(mViewPeer, w, h, oldw, oldh);
+        long peer = mViewPeer;
+        if (peer != NO_VIEW_PEER) {
+            onSizeChangedNative(peer, w, h, oldw, oldh);
+        }
         super.onSizeChanged(w, h, oldw, oldh);
     }
 
@@ -80,21 +89,27 @@ public abstract class AbstractRustView extends SurfaceView
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        return onKeyDownNative(mViewPeer, keyCode, event) || super.onKeyDown(keyCode, event);
+        long peer = mViewPeer;
+        return (peer != NO_VIEW_PEER && onKeyDownNative(peer, keyCode, event))
+                || super.onKeyDown(keyCode, event);
     }
 
     private native boolean onKeyUpNative(long peer, int keyCode, KeyEvent event);
 
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
-        return onKeyUpNative(mViewPeer, keyCode, event) || super.onKeyUp(keyCode, event);
+        long peer = mViewPeer;
+        return (peer != NO_VIEW_PEER && onKeyUpNative(peer, keyCode, event))
+                || super.onKeyUp(keyCode, event);
     }
 
     private native boolean onTrackballEventNative(long peer, MotionEvent event);
 
     @Override
     public boolean onTrackballEvent(MotionEvent event) {
-        return onTrackballEventNative(mViewPeer, event) || super.onTrackballEvent(event);
+        long peer = mViewPeer;
+        return (peer != NO_VIEW_PEER && onTrackballEventNative(peer, event))
+                || super.onTrackballEvent(event);
     }
 
     private native boolean onTouchEventNative(long peer, MotionEvent event);
@@ -107,21 +122,27 @@ public abstract class AbstractRustView extends SurfaceView
                 && !isFocused()) {
             requestFocus();
         }
-        return onTouchEventNative(mViewPeer, event) || super.onTouchEvent(event);
+        long peer = mViewPeer;
+        return (peer != NO_VIEW_PEER && onTouchEventNative(peer, event))
+                || super.onTouchEvent(event);
     }
 
     private native boolean onGenericMotionEventNative(long peer, MotionEvent event);
 
     @Override
     public boolean onGenericMotionEvent(MotionEvent event) {
-        return onGenericMotionEventNative(mViewPeer, event) || super.onGenericMotionEvent(event);
+        long peer = mViewPeer;
+        return (peer != NO_VIEW_PEER && onGenericMotionEventNative(peer, event))
+                || super.onGenericMotionEvent(event);
     }
 
     private native boolean onHoverEventNative(long peer, MotionEvent event);
 
     @Override
     public boolean onHoverEvent(MotionEvent event) {
-        return onHoverEventNative(mViewPeer, event) || super.onHoverEvent(event);
+        long peer = mViewPeer;
+        return (peer != NO_VIEW_PEER && onHoverEventNative(peer, event))
+                || super.onHoverEvent(event);
     }
 
     private native void onFocusChangedNative(
@@ -130,7 +151,10 @@ public abstract class AbstractRustView extends SurfaceView
     @Override
     protected void onFocusChanged(boolean gainFocus, int direction, Rect previouslyFocusedRect) {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect);
-        onFocusChangedNative(mViewPeer, gainFocus, direction, previouslyFocusedRect);
+        long peer = mViewPeer;
+        if (peer != NO_VIEW_PEER) {
+            onFocusChangedNative(peer, gainFocus, direction, previouslyFocusedRect);
+        }
     }
 
     private native void onWindowFocusChangedNative(long peer, boolean hasWindowFocus);
@@ -138,14 +162,20 @@ public abstract class AbstractRustView extends SurfaceView
     @Override
     public void onWindowFocusChanged(boolean hasWindowFocus) {
         super.onWindowFocusChanged(hasWindowFocus);
-        onWindowFocusChangedNative(mViewPeer, hasWindowFocus);
+        long peer = mViewPeer;
+        if (peer != NO_VIEW_PEER) {
+            onWindowFocusChangedNative(peer, hasWindowFocus);
+        }
     }
 
     private native void onApplyWindowInsetsNative(long peer);
 
     @Override
     public WindowInsets onApplyWindowInsets(WindowInsets insets) {
-        onApplyWindowInsetsNative(mViewPeer);
+        long peer = mViewPeer;
+        if (peer != NO_VIEW_PEER) {
+            onApplyWindowInsetsNative(peer);
+        }
         return super.onApplyWindowInsets(insets);
     }
 
@@ -188,7 +218,16 @@ public abstract class AbstractRustView extends SurfaceView
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        onAttachedToWindowNative(mViewPeer);
+        if (mViewPeer == NO_VIEW_PEER) {
+            removeFrameCallback();
+            removeDelayedCallbacks();
+            removeWakeUpCallbacks();
+            mViewPeer = newViewPeer(getContext());
+        }
+        long peer = mViewPeer;
+        if (peer != NO_VIEW_PEER) {
+            onAttachedToWindowNative(peer);
+        }
     }
 
     private native void onDetachedFromWindowNative(long peer);
@@ -196,7 +235,14 @@ public abstract class AbstractRustView extends SurfaceView
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
-        onDetachedFromWindowNative(mViewPeer);
+        long peer = mViewPeer;
+        mViewPeer = NO_VIEW_PEER;
+        if (peer != NO_VIEW_PEER) {
+            onDetachedFromWindowNative(peer);
+        }
+        removeFrameCallback();
+        removeDelayedCallbacks();
+        removeWakeUpCallbacks();
     }
 
     private native void onWindowVisibilityChangedNative(long peer, int visibility);
@@ -204,14 +250,20 @@ public abstract class AbstractRustView extends SurfaceView
     @Override
     protected void onWindowVisibilityChanged(int visibility) {
         super.onWindowVisibilityChanged(visibility);
-        onWindowVisibilityChangedNative(mViewPeer, visibility);
+        long peer = mViewPeer;
+        if (peer != NO_VIEW_PEER) {
+            onWindowVisibilityChangedNative(peer, visibility);
+        }
     }
 
     private native void surfaceCreatedNative(long peer, SurfaceHolder holder);
 
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
-        surfaceCreatedNative(mViewPeer, holder);
+        long peer = mViewPeer;
+        if (peer != NO_VIEW_PEER) {
+            surfaceCreatedNative(peer, holder);
+        }
     }
 
     private native void surfaceChangedNative(
@@ -219,17 +271,26 @@ public abstract class AbstractRustView extends SurfaceView
 
     @Override
     public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-        surfaceChangedNative(mViewPeer, holder, format, width, height);
+        long peer = mViewPeer;
+        if (peer != NO_VIEW_PEER) {
+            surfaceChangedNative(peer, holder, format, width, height);
+        }
     }
 
     private native void surfaceDestroyedNative(long peer, SurfaceHolder holder);
 
     @Override
     public void surfaceDestroyed(SurfaceHolder holder) {
-        surfaceDestroyedNative(mViewPeer, holder);
+        long peer = mViewPeer;
+        if (peer != NO_VIEW_PEER) {
+            surfaceDestroyedNative(peer, holder);
+        }
     }
 
     void postFrameCallback() {
+        if (mViewPeer == NO_VIEW_PEER) {
+            return;
+        }
         Choreographer c = Choreographer.getInstance();
         c.removeFrameCallback(this);
         c.postFrameCallback(this);
@@ -243,7 +304,10 @@ public abstract class AbstractRustView extends SurfaceView
 
     @Override
     public void doFrame(long frameTimeNanos) {
-        doFrameNative(mViewPeer, frameTimeNanos);
+        long peer = mViewPeer;
+        if (peer != NO_VIEW_PEER) {
+            doFrameNative(peer, frameTimeNanos);
+        }
     }
 
     private native void delayedCallbackNative(long peer);
@@ -252,11 +316,17 @@ public abstract class AbstractRustView extends SurfaceView
             new Runnable() {
                 @Override
                 public void run() {
-                    delayedCallbackNative(mViewPeer);
+                    long peer = mViewPeer;
+                    if (peer != NO_VIEW_PEER) {
+                        delayedCallbackNative(peer);
+                    }
                 }
             };
 
     boolean postDelayed(long delayMillis) {
+        if (mViewPeer == NO_VIEW_PEER) {
+            return false;
+        }
         return postDelayed(mDelayedCallback, delayMillis);
     }
 
@@ -274,7 +344,10 @@ public abstract class AbstractRustView extends SurfaceView
                 @Override
                 public void run() {
                     mWakeUpPending.set(false);
-                    wakeUpNative(mViewPeer);
+                    long peer = mViewPeer;
+                    if (peer != NO_VIEW_PEER) {
+                        wakeUpNative(peer);
+                    }
                 }
             };
 
@@ -284,6 +357,9 @@ public abstract class AbstractRustView extends SurfaceView
      * runs are coalesced.
      */
     void postWakeUp() {
+        if (mViewPeer == NO_VIEW_PEER) {
+            return;
+        }
         if (mWakeUpPending.compareAndSet(false, true)) {
             mMainHandler.post(mWakeUpCallback);
         }
@@ -299,7 +375,10 @@ public abstract class AbstractRustView extends SurfaceView
     @Override
     protected void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        onConfigurationChangedNative(mViewPeer, newConfig);
+        long peer = mViewPeer;
+        if (peer != NO_VIEW_PEER) {
+            onConfigurationChangedNative(peer, newConfig);
+        }
     }
 
     private native boolean hasAccessibilityNodeProviderNative(long peer);
@@ -314,24 +393,25 @@ public abstract class AbstractRustView extends SurfaceView
 
     @Override
     public AccessibilityNodeProvider getAccessibilityNodeProvider() {
-        if (!hasAccessibilityNodeProviderNative(mViewPeer)) {
+        final long peer = mViewPeer;
+        if (peer == NO_VIEW_PEER || !hasAccessibilityNodeProviderNative(peer)) {
             return super.getAccessibilityNodeProvider();
         }
         return new AccessibilityNodeProvider() {
             @Override
             public AccessibilityNodeInfo createAccessibilityNodeInfo(int virtualViewId) {
-                return createAccessibilityNodeInfoNative(mViewPeer, virtualViewId);
+                return createAccessibilityNodeInfoNative(peer, virtualViewId);
             }
 
             @Override
             public AccessibilityNodeInfo findFocus(int focusType) {
-                return accessibilityFindFocusNative(mViewPeer, focusType);
+                return accessibilityFindFocusNative(peer, focusType);
             }
 
             @Override
             public boolean performAction(int virtualViewId, int action, Bundle arguments) {
                 return performAccessibilityActionNative(
-                        mViewPeer, virtualViewId, action, arguments);
+                        peer, virtualViewId, action, arguments);
             }
         };
     }
@@ -340,10 +420,11 @@ public abstract class AbstractRustView extends SurfaceView
 
     @Override
     public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
-        if (!onCreateInputConnectionNative(mViewPeer, outAttrs)) {
+        long peer = mViewPeer;
+        if (peer == NO_VIEW_PEER || !onCreateInputConnectionNative(peer, outAttrs)) {
             return null;
         }
-        return new RustInputConnection(this);
+        return new RustInputConnection(this, peer);
     }
 
     native String getTextBeforeCursorNative(long peer, int n);
