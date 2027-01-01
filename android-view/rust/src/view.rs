@@ -22,11 +22,11 @@ use std::{
 
 pub use crate::bindings::android::view::View;
 /// Any view implemented in Rust: the Java `RustView`, or another subclass of `AbstractRustView`.
-pub use crate::bindings::com::nicoburns::rustview::AbstractRustView as RustView;
+pub use crate::bindings::rustview::AbstractRustView as RustView;
 use crate::{
     Rect, accessibility::*, bindings::android::view::SurfaceView,
-    bindings::com::nicoburns::rustview::AbstractRustViewAPI, callback_ctx::*, context::*,
-    events::*, handle::*, ime::*, insets::*, surface::*, view_configuration::*,
+    bindings::rustview::AbstractRustViewAPI, callback_ctx::*, context::*, events::*, handle::*,
+    ime::*, insets::*, surface::*, view_configuration::*,
 };
 
 impl<'local> RustView<'local> {

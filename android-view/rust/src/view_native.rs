@@ -10,7 +10,7 @@ use num_enum::FromPrimitive;
 use crate::{
     AccessibilityNodeInfo, AccessibilityNodeProvider, Bundle, CallbackCtx, Configuration,
     EditorInfo, InputConnection, KeyEvent, MotionEvent, Rect, RustView, SurfaceHolder,
-    bindings::com::nicoburns::rustview::{AbstractRustViewAPI, AbstractRustViewNativeInterface},
+    bindings::rustview::{AbstractRustViewAPI, AbstractRustViewNativeInterface},
     view::{PEER_MAP, with_peer},
 };
 
