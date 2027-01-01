@@ -3,13 +3,11 @@
 use jni::bind_java_type;
 
 bind_java_type! {
-    /// A view implemented in Rust, through the {@code android-view} crate.
+    /// Base class of the views implemented in Rust, through the {@code android-view} crate.
     ///
-    /// Use this class directly for the app's main view. The native library must implement {@link
-    /// #newViewPeer}, and must be loaded (with {@code System.loadLibrary}) before the first instance is
-    /// created. Views with a different implementation are subclasses that override {@link #newViewPeer}
-    /// with a native method of their own.
-    pub RustView => "org.linebender.android.rustview.RustView",
+    /// Use {@link RustView} for the app's main view. Views with a different implementation extend this
+    /// class, and implement {@link #newViewPeer} with a native method of their own.
+    pub AbstractRustView => "org.linebender.android.rustview.AbstractRustView",
     type_map = {
         crate::bindings::android::content::res::Configuration => "android.content.res.Configuration",
         crate::bindings::android::graphics::Rect => "android.graphics.Rect",
@@ -112,6 +110,6 @@ pub fn jni_init(
     env: &::jni::Env,
     loader: &::jni::refs::LoaderContext,
 ) -> ::jni::errors::Result<()> {
-    let _ = RustViewAPI::get(env, loader)?;
+    let _ = AbstractRustViewAPI::get(env, loader)?;
     Ok(())
 }
