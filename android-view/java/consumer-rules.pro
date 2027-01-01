@@ -1,5 +1,5 @@
-# Used from native code by `RustView` in the android-view crate.
--keepclassmembers class org.linebender.android.rustview.RustView {
+# Used from native code by `AbstractRustView` in the android-view crate.
+-keepclassmembers class org.linebender.android.rustview.AbstractRustView {
     void postFrameCallback();
     void removeFrameCallback();
     boolean postDelayed(long);

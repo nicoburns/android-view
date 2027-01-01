@@ -20,13 +20,13 @@ use std::{
     },
 };
 
+pub use crate::bindings::android::view::View;
+/// Any view implemented in Rust: the Java `RustView`, or another subclass of `AbstractRustView`.
+pub use crate::bindings::org::linebender::android::rustview::AbstractRustView as RustView;
 use crate::{
     Rect, accessibility::*, bindings::android::view::SurfaceView,
-    bindings::org::linebender::android::rustview::RustViewAPI, callback_ctx::*, context::*,
+    bindings::org::linebender::android::rustview::AbstractRustViewAPI, callback_ctx::*, context::*,
     events::*, handle::*, ime::*, insets::*, surface::*, view_configuration::*,
-};
-pub use crate::{
-    bindings::android::view::View, bindings::org::linebender::android::rustview::RustView,
 };
 
 impl<'local> RustView<'local> {
@@ -288,17 +288,25 @@ pub fn register_view_peer(peer: impl 'static + ViewPeer) -> jlong {
     id
 }
 
-/// Registers the native methods of the `RustView` base class.
+/// Registers the native methods of the `AbstractRustView` base class.
 ///
 /// Only the first call in the process has an effect. [`register_view_class`] calls this, so
-/// it is only needed when a subclass's `newViewPeer` is bound without `register_view_class`
+/// it is only needed when a class's `newViewPeer` is bound without `register_view_class`
 /// (as an exported `Java_...` symbol, for example). It must run before any other native
 /// method of the view is called, which the start of `newViewPeer` guarantees.
 pub fn register_view_natives(env: &mut Env<'_>) {
     // Loading the binding registers the methods that `view_native.rs` implements.
-    RustViewAPI::get(env, &LoaderContext::None).unwrap();
+    AbstractRustViewAPI::get(env, &LoaderContext::None).unwrap();
 }
 
+/// Implements `newViewPeer` for `class`, which is the Java `RustView`
+/// (`org/linebender/android/rustview/RustView`) or another subclass of `AbstractRustView` that
+/// declares `newViewPeer` as a native method.
+///
+/// The Java `RustView` is the app's main view, and has one implementation per app. It can also be
+/// provided by a library, such as a windowing backend, as an exported
+/// `Java_org_linebender_android_rustview_RustView_newViewPeer` symbol. Registering one here
+/// replaces that. Other views need a subclass each.
 pub fn register_view_class<'local, 'other_local>(
     env: &mut Env<'local>,
     class: impl Desc<'local, JClass<'other_local>>,

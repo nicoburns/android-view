@@ -10,7 +10,9 @@ use num_enum::FromPrimitive;
 use crate::{
     AccessibilityNodeInfo, AccessibilityNodeProvider, Bundle, CallbackCtx, Configuration,
     EditorInfo, InputConnection, KeyEvent, MotionEvent, Rect, RustView, SurfaceHolder,
-    bindings::org::linebender::android::rustview::{RustViewAPI, RustViewNativeInterface},
+    bindings::org::linebender::android::rustview::{
+        AbstractRustViewAPI, AbstractRustViewNativeInterface,
+    },
     view::{PEER_MAP, with_peer},
 };
 
@@ -69,7 +71,7 @@ macro_rules! callbacks {
     (@ret $ret:ty) => { $ret };
 }
 
-impl RustViewNativeInterface for RustViewAPI {
+impl AbstractRustViewNativeInterface for AbstractRustViewAPI {
     type Error = jni::errors::Error;
 
     callbacks! { with_peer, |ctx, peer|

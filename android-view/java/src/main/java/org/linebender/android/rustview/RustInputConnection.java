@@ -11,9 +11,9 @@ import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputContentInfo;
 
 class RustInputConnection implements InputConnection {
-    private final RustView mView;
+    private final AbstractRustView mView;
 
-    RustInputConnection(RustView view) {
+    RustInputConnection(AbstractRustView view) {
         mView = view;
     }
 
