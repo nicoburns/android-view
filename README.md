@@ -40,7 +40,3 @@ adb shell am start -n org.linebender.android.masonrydemo/.DemoActivity
 # To view logs:
 adb shell run-as org.linebender.android.masonrydemo logcat -v color
 ```
-
-## Open questions
-
-* Do we need to be able to handle the view being reattached to a window after it has been detached? If not, then `onDetachedFromWindow` is the logical place to sever the connection between Java and native.

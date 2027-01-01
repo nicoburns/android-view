@@ -183,20 +183,17 @@ impl AbstractRustViewNativeInterface for AbstractRustViewAPI {
         view: RustView<'local>,
         peer: jlong,
     ) -> Result<()> {
-        if let Some(peer) = take_view_peer(peer) {
-            let mut peer = peer.borrow_mut();
-            let mut ctx = CallbackCtx::new(env, view);
-            peer.on_detached_from_window(&mut ctx);
-            drop(peer);
-            ctx.view.remove_frame_callback(ctx.env).unwrap();
-            ctx.view.remove_delayed_callbacks(ctx.env).unwrap();
-            ctx.view.remove_wake_up_callbacks(ctx.env).unwrap();
-            ctx.finish();
-        } else {
-            view.remove_frame_callback(env).unwrap();
-            view.remove_delayed_callbacks(env).unwrap();
-            view.remove_wake_up_callbacks(env).unwrap();
-        }
+        let Some(peer) = take_view_peer(peer) else {
+            return Ok(());
+        };
+        let mut peer = peer.borrow_mut();
+        let mut ctx = CallbackCtx::new(env, view);
+        peer.on_detached_from_window(&mut ctx);
+        drop(peer);
+        ctx.view.remove_frame_callback(ctx.env).unwrap();
+        ctx.view.remove_delayed_callbacks(ctx.env).unwrap();
+        ctx.view.remove_wake_up_callbacks(ctx.env).unwrap();
+        ctx.finish();
         Ok(())
     }
 

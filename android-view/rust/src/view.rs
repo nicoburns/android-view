@@ -254,17 +254,12 @@ pub trait ViewPeer {
     }
 }
 
-/// Sentinel peer ID matching `AbstractRustView.NO_VIEW_PEER`.
-pub(crate) const NO_VIEW_PEER: jlong = 0;
-
+// 0 is `AbstractRustView.NO_VIEW_PEER`.
 static NEXT_PEER_ID: AtomicI64 = AtomicI64::new(1);
-pub(crate) static PEER_MAP: Mutex<BTreeMap<jlong, SendWrapper<Rc<RefCell<Box<dyn ViewPeer>>>>>> =
+static PEER_MAP: Mutex<BTreeMap<jlong, SendWrapper<Rc<RefCell<Box<dyn ViewPeer>>>>>> =
     Mutex::new(BTreeMap::new());
 
 pub(crate) fn take_view_peer(id: jlong) -> Option<SendWrapper<Rc<RefCell<Box<dyn ViewPeer>>>>> {
-    if id == NO_VIEW_PEER {
-        return None;
-    }
     PEER_MAP.lock().unwrap().remove(&id)
 }
 
@@ -277,9 +272,6 @@ pub(crate) fn with_peer<'local, F, T: Default>(
 where
     F: FnOnce(&mut CallbackCtx<'_, 'local>, &mut dyn ViewPeer) -> T,
 {
-    if id == NO_VIEW_PEER {
-        return Ok(T::default());
-    }
     let map = PEER_MAP.lock().unwrap();
     let Some(peer) = map.get(&id) else {
         return Ok(T::default());
@@ -343,87 +335,29 @@ pub fn register_view_class<'local, 'other_local>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::{
-        Arc,
-        atomic::{AtomicUsize, Ordering},
-    };
 
-    struct CountingPeer {
-        drops: Arc<AtomicUsize>,
+    struct TestPeer {
+        _alive: Rc<()>,
     }
 
-    impl Drop for CountingPeer {
-        fn drop(&mut self) {
-            self.drops.fetch_add(1, Ordering::SeqCst);
-        }
-    }
-
-    impl ViewPeer for CountingPeer {}
+    impl ViewPeer for TestPeer {}
 
     #[test]
-    fn register_view_peer_returns_nonzero_unique_ids() {
-        let drops = Arc::new(AtomicUsize::new(0));
-        let id1 = register_view_peer(CountingPeer {
-            drops: Arc::clone(&drops),
-        });
-        let id2 = register_view_peer(CountingPeer {
-            drops: Arc::clone(&drops),
-        });
-
-        assert_ne!(id1, NO_VIEW_PEER);
-        assert_ne!(id2, NO_VIEW_PEER);
-        assert_ne!(id1, id2);
-
-        drop(take_view_peer(id1));
-        drop(take_view_peer(id2));
-        assert_eq!(drops.load(Ordering::SeqCst), 2);
-    }
-
-    #[test]
-    fn take_view_peer_is_idempotent_and_drops_peer() {
-        let drops = Arc::new(AtomicUsize::new(0));
-        let id = register_view_peer(CountingPeer {
-            drops: Arc::clone(&drops),
-        });
-
-        assert!(take_view_peer(NO_VIEW_PEER).is_none());
-        let peer = take_view_peer(id);
-        assert!(peer.is_some());
-        assert_eq!(drops.load(Ordering::SeqCst), 0);
-        drop(peer);
-        assert_eq!(drops.load(Ordering::SeqCst), 1);
-
-        // Second cleanup for the same ID must be a no-op rather than panicking.
-        assert!(take_view_peer(id).is_none());
-        assert_eq!(drops.load(Ordering::SeqCst), 1);
-    }
-
-    #[test]
-    fn repeated_reattach_cycles_replace_peers_without_leaks() {
-        let drops = Arc::new(AtomicUsize::new(0));
-        let mut seen_ids = Vec::new();
-
-        for cycle in 0..4 {
-            let id = register_view_peer(CountingPeer {
-                drops: Arc::clone(&drops),
+    fn peers_are_dropped_once_and_replaced_with_new_ids() {
+        let alive = Rc::new(());
+        let mut previous_id = 0;
+        for _ in 0..3 {
+            let id = register_view_peer(TestPeer {
+                _alive: Rc::clone(&alive),
             });
-            assert_ne!(id, NO_VIEW_PEER);
-            assert!(!seen_ids.contains(&id));
-            seen_ids.push(id);
+            assert!(id > previous_id);
+            assert!(take_view_peer(previous_id).is_none());
+            assert_eq!(Rc::strong_count(&alive), 2);
 
-            // Detach removes and drops the peer.
-            let peer = take_view_peer(id);
-            assert!(peer.is_some());
-            drop(peer);
-            assert_eq!(drops.load(Ordering::SeqCst), cycle + 1);
-
-            // Repeated detach for the same ID is idempotent.
+            drop(take_view_peer(id));
+            assert_eq!(Rc::strong_count(&alive), 1);
             assert!(take_view_peer(id).is_none());
-        }
-
-        let map = PEER_MAP.lock().unwrap();
-        for id in seen_ids {
-            assert!(!map.contains_key(&id));
+            previous_id = id;
         }
     }
 }
