@@ -1,9 +1,7 @@
 plugins {
     id 'com.android.library'
-    id 'maven-publish'
+    id 'com.vanniktech.maven.publish' version '0.37.0'
 }
-
-// group = "org.linebender.android.rustview"
 
 android {
     namespace = 'com.nicoburns.rustview'
@@ -25,13 +23,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
-            withJavadocJar()
-        }
-    }
 }
 
 dependencies {
@@ -39,33 +30,41 @@ dependencies {
     implementation 'androidx.core:core:1.20.0' // 1.5.0
 }
 
-afterEvaluate {
-    publishing {
-        publications {
-            release(MavenPublication) {
-                from components.release
+mavenPublishing {
+    publishToMavenCentral()
+    // Maven Central requires signatures, but builds without the key (such as JitPack's) should still work.
+    if (providers.gradleProperty("signingInMemoryKey").isPresent()) {
+        signAllPublications()
+    }
 
-                groupId = 'com.nicoburns'
-                artifactId = 'rustview'
-                version = '0.1.0'
+    coordinates("com.nicoburns", "rustview", "0.1.0")
 
-                pom {
-                    name = 'RustView'
-                    description = 'A library for implementing Android views in Rust'
-                    url = 'https://github.com/nicoburns/rustview'
+    pom {
+        name = 'RustView'
+        description = 'A library for implementing Android views in Rust'
+        url = 'https://github.com/nicoburns/rustview'
 
-                    licenses {
-                        license {
-                            name = 'The Apache License, Version 2.0'
-                            url = 'http://www.apache.org/licenses/LICENSE-2.0.txt'
-                        }
-                        license {
-                            name = 'MIT License'
-                            url = 'https://opensource.org/licenses/MIT'
-                        }
-                    }
-                }
+        licenses {
+            license {
+                name = 'The Apache License, Version 2.0'
+                url = 'http://www.apache.org/licenses/LICENSE-2.0.txt'
             }
+            license {
+                name = 'MIT License'
+                url = 'https://opensource.org/licenses/MIT'
+            }
+        }
+        developers {
+            developer {
+                id = 'nicoburns'
+                name = 'Nico Burns'
+                url = 'https://github.com/nicoburns'
+            }
+        }
+        scm {
+            url = 'https://github.com/nicoburns/rustview'
+            connection = 'scm:git:https://github.com/nicoburns/rustview.git'
+            developerConnection = 'scm:git:ssh://git@github.com/nicoburns/rustview.git'
         }
     }
 }
